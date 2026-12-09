@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shindaqwe — 100 Circles of Hell, ShindaCore, Telegram & Сервер Shinda</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Manrope:wght@400;500;600;700&family=Press+Start+2P&family=Unbounded:wght@500;700;900&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Фиксированный динамический фон -->
+  <div class="bg-layer" aria-hidden="true">
+    <div class="bg-orb bg-orb-1"></div>
+    <div class="bg-orb bg-orb-2"></div>
+    <div class="bg-grid"></div>
+    <div class="crt-scanlines" id="crt-scanlines"></div>
+    <div class="bg-vignette"></div>
+    <canvas id="particles-canvas"></canvas>
+  </div>
+
+  <!-- Верхний HUD -->
+  <header class="hud-top">
+    <a href="#hero" class="brand">
+      <span class="brand-dot"></span>
+      <span class="brand-name">SHINDAQWE</span>
+    </a>
+
+    <nav id="top-nav" class="top-nav" aria-label="Навигация по разделам"></nav>
+
+    <div class="hud-right">
+      <button id="audio-toggle" class="audio-toggle is-on" type="button" aria-pressed="true" title="Включить/выключить звуковое сопровождение">
+        <span class="audio-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span id="audio-toggle-label">ЗВУК: ВКЛ</span>
+      </button>
+
+      <div class="hud-counter">
+        <span id="counter-current" class="counter-current">00</span>
+        <span class="counter-sep">/</span>
+        <span class="counter-total">04</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Правая мягкая шкала прогресса -->
+  <aside class="side-rail" id="side-rail" aria-label="Разделы страницы"></aside>
+
+  <!-- Свободная плавная вертикальная лента секций -->
+  <main class="page-flow">
+    <!-- ==================== 00: HERO / КТО Я ==================== -->
+    <section id="hero" class="section section-hero" data-section-index="0">
+      <div class="hero-wrap">
+        <div class="hero-profile">
+          <div class="avatar-ring">
+            <img id="hero-avatar" src="assets/shindaqwe-avatar.jpg" alt="Shindaqwe" class="hero-avatar" />
+            <span class="avatar-online" title="Online"></span>
+          </div>
+
+          <div class="hero-badge">SHINDAQWE // DEV &amp; COMMUNITY</div>
+          <h1 id="hero-name" class="hero-name" data-text="Shindaqwe">Shindaqwe</h1>
+          <p id="hero-role" class="hero-role"></p>
+
+          <div id="hero-pillars" class="hero-pillars"></div>
+          <div id="hero-stats" class="hero-stats"></div>
+
+          <div class="hero-quick-links">
+            <a href="#game" class="quick-card quick-game">
+              <span class="q-dot"></span>
+              <span>100 Circles of Hell</span>
+            </a>
+            <a href="#shindacore" class="quick-card quick-core">
+              <span class="q-dot"></span>
+              <span>ShindaCore</span>
+            </a>
+            <a href="#telegram" class="quick-card quick-tg">
+              <span class="q-dot"></span>
+              <span>Shinda QWE? (ТГ)</span>
+            </a>
+            <a href="#discord" class="quick-card quick-dc">
+              <span class="q-dot"></span>
+              <span>Сервер Shinda</span>
+            </a>
+          </div>
+
+          <a href="#game" class="scroll-cue">
+            <span class="mouse-icon" aria-hidden="true"><span class="mouse-wheel"></span></span>
+            <span>Листай вниз — каждый проект в своей атмосфере</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 01: 100 CIRCLES OF HELL ==================== -->
+    <section id="game" class="section section-game" data-section-index="1">
+      <div class="section-grid">
+        <div class="section-info">
+          <div class="section-meta">
+            <span class="meta-num">01</span>
+            <span class="meta-line"></span>
+            <span class="meta-badge" data-field="badge"></span>
+          </div>
+
+          <div class="game-brand-row">
+            <img src="assets/game-logo.png" alt="100 Circles of Hell" class="game-logo-img" />
+            <div>
+              <h2 class="section-title" data-field="title"></h2>
+              <p class="section-subtitle" data-field="subtitle"></p>
+            </div>
+          </div>
+
+          <p class="section-desc" data-field="description"></p>
+          <div class="section-tags" data-field="tags"></div>
+          <div class="section-actions" data-field="actions"></div>
+        </div>
+
+        <!-- Фирменная PS1-сцена: «Лохотрон» + PS1 Кости со звуком -->
+        <div class="section-visual visual-game">
+          <div class="ps1-cabinet">
+            <div class="ps1-top-bar">
+              <span class="ps1-title">ЛОХОТРОН</span>
+              <span id="wheel-result" class="ps1-result">КРУТИ КОЛЕСО</span>
+            </div>
+
+            <div class="ps1-viewport">
+              <canvas id="ps1-wheel-canvas" width="210" height="225"></canvas>
+              <div class="ps1-crt-glass" aria-hidden="true"></div>
+            </div>
+
+            <div class="ps1-dice-bar">
+              <canvas id="ps1-dice-canvas" width="210" height="64" title="Нажми, чтобы бросить кости"></canvas>
+            </div>
+
+            <div class="ps1-controls">
+              <button id="spin-wheel-btn" class="arcade-btn arcade-btn-red" type="button">
+                КРУТИТЬ ЛОХОТРОН
+              </button>
+              <button id="roll-dice-btn" class="arcade-btn arcade-btn-bone" type="button">
+                БРОСИТЬ КОСТИ 🔊
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 02: SHINDACORE ==================== -->
+    <section id="shindacore" class="section section-shindacore" data-section-index="2">
+      <div class="section-grid">
+        <div class="section-info">
+          <div class="section-meta">
+            <span class="meta-num">02</span>
+            <span class="meta-line"></span>
+            <span class="meta-badge" data-field="badge"></span>
+          </div>
+
+          <h2 class="section-title" data-field="title"></h2>
+          <p class="section-subtitle" data-field="subtitle"></p>
+          <p class="section-desc" data-field="description"></p>
+          <div class="section-tags" data-field="tags"></div>
+          <div class="section-actions" data-field="actions"></div>
+        </div>
+
+        <div class="section-visual visual-shindacore">
+          <div class="glass-window tilt-card">
+            <div class="glass-topbar">
+              <div class="win-dots"><span></span><span></span><span></span></div>
+              <span class="win-title">ShindaCore — Desktop Client</span>
+              <span class="win-pill">E2E</span>
+            </div>
+
+            <div class="glass-body">
+              <div class="glass-sidebar">
+                <div class="ch-label">КАНАЛЫ</div>
+                <div class="ch-item is-active"># основной</div>
+                <div class="ch-item"># файлы-и-билды</div>
+                <div class="ch-label">ГОЛОСОВЫЕ (ГС)</div>
+                <div class="ch-voice">
+                  <span class="voice-dot"></span>
+                  <span>ГС // Свои</span>
+                  <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                </div>
+                <div class="stream-badge">● Демка экрана 60 FPS</div>
+              </div>
+
+              <div class="glass-main">
+                <div class="invite-lock-card">
+                  <div class="lock-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <rect x="4" y="11" width="16" height="10" rx="2.5" />
+                      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                    </svg>
+                  </div>
+                  <div class="lock-title">Вход по секретному коду</div>
+                  <div class="code-box">SHINDA-••••-2026</div>
+                  <div class="lock-sub">Закрытый сервер • Только для своих</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 03: TELEGRAM (SHINDA QWE?) ==================== -->
+    <section id="telegram" class="section section-telegram" data-section-index="3">
+      <div class="section-grid">
+        <div class="section-info">
+          <div class="section-meta">
+            <span class="meta-num">03</span>
+            <span class="meta-line"></span>
+            <span class="meta-badge" data-field="badge"></span>
+          </div>
+
+          <h2 class="section-title" data-field="title"></h2>
+          <p class="section-subtitle" data-field="subtitle"></p>
+          <p class="section-desc" data-field="description"></p>
+          <div class="section-tags" data-field="tags"></div>
+          <div class="section-actions" data-field="actions"></div>
+        </div>
+
+        <!-- Реальная карточка Telegram-канала «Shinda QWE?» -->
+        <div class="section-visual visual-telegram">
+          <div class="tg-channel-card tilt-card">
+            <div class="tg-card-head">
+              <img src="assets/tg-avatar.jpg" alt="Shinda QWE?" class="tg-avatar-img" />
+              <div class="tg-head-info">
+                <div class="tg-ch-name">Shinda QWE?</div>
+                <div class="tg-ch-sub">572 подписчика • t.me/shindaqwe</div>
+              </div>
+              <a class="tg-mini-icon" href="https://t.me/shindaqwe" target="_blank" rel="noopener noreferrer" aria-label="Открыть канал">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M21.9 4.2c.3-1.2-.8-2.2-1.9-1.7L2.6 9.3c-1.2.5-1.1 2.2.1 2.6l4.4 1.4 1.7 5.3c.3 1 1.6 1.3 2.4.6l2.5-2.4 4.7 3.4c.9.7 2.2.2 2.5-.9l1-15.1zM9.2 13.7l8.5-5.6c.2-.1.4.2.2.4l-6.9 6.6-.3 3.2-1.5-4.6z"/>
+                </svg>
+              </a>
+            </div>
+
+            <div class="tg-posts">
+              <div class="tg-post">
+                <div class="tg-post-meta">Личный канал • Без спама</div>
+                <div class="tg-post-text">По большей части тут моя личная жизнь, редкие заметки и случайные моменты из игр.</div>
+              </div>
+              <div class="tg-post">
+                <div class="tg-post-text">«Там в доте вроде новый ивент...»</div>
+                <div class="tg-post-foot"><span>💬 Комментарии открыты</span><span>👁 120+</span></div>
+              </div>
+              <div class="tg-post">
+                <div class="tg-post-text">«В фортнайт добавили rolex ⌚»</div>
+                <div class="tg-post-foot"><span>Shinda QWE?</span><span>👁 98</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 04: СЕРВЕР SHINDA (DISCORD + LIVE API) ==================== -->
+    <section id="discord" class="section section-discord" data-section-index="4">
+      <div class="section-grid">
+        <div class="section-info">
+          <div class="section-meta">
+            <span class="meta-num">04</span>
+            <span class="meta-line"></span>
+            <span class="meta-badge" data-field="badge"></span>
+          </div>
+
+          <h2 class="section-title" data-field="title"></h2>
+          <p class="section-subtitle" data-field="subtitle"></p>
+          <p class="section-desc" data-field="description"></p>
+          <div class="section-tags" data-field="tags"></div>
+          <div class="section-actions" data-field="actions"></div>
+        </div>
+
+        <div class="section-visual visual-discord">
+          <div class="dc-real-card tilt-card">
+            <div class="dc-banner">
+              <span id="dc-live-pill" class="dc-live-pill">LIVE API</span>
+            </div>
+            <div class="dc-card-body">
+              <div class="dc-avatar-wrap">
+                <img src="assets/server-avatar.png" alt="Сервер Shinda" class="dc-avatar-img" />
+              </div>
+
+              <div class="dc-title-row">
+                <span id="dc-server-title" class="dc-server-title">Сервер Shinda</span>
+                <span class="dc-verified" title="Community">✦</span>
+              </div>
+
+              <div class="dc-metrics">
+                <span><i class="m-online"></i> <strong id="dc-online-count">19</strong> в сети</span>
+                <span><i class="m-total"></i> <strong id="dc-member-count">165</strong> участников</span>
+                <span class="dc-since">окт. 2025 г.</span>
+              </div>
+
+              <div class="dc-games-row">
+                <span class="game-pill">Dota 2</span>
+                <span class="game-pill">CS2</span>
+                <span class="game-pill">Valorant</span>
+                <span class="game-pill">Fortnite</span>
+                <span class="game-pill">Roblox</span>
+                <span class="game-pill">osu!</span>
+                <span class="game-pill">Minecraft</span>
+                <span class="game-pill is-more">+15</span>
+              </div>
+
+              <div class="dc-channels-box">
+                <div class="dc-cat">✦ Find Party ✦</div>
+                <div class="dc-ch-list">
+                  <div class="dc-ch"># ┌-♰ 《team-fortnite-》</div>
+                  <div class="dc-ch"># ├-♰ 《team-valorant》</div>
+                  <div class="dc-ch"># ├-♰ 《team-dota》</div>
+                  <div class="dc-ch"># └-♰ 《team-cs2》</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
