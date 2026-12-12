@@ -531,10 +531,15 @@
     osc.stop(t + 0.03);
   }
 
-  // ==================== НЕПРЕРЫВНЫЙ ПЛАВНЫЙ СКРОЛЛ И ПЕРЕЛИВАНИЕ ЦВЕТОВ ====================
+  // ==================== НЕПРЕРЫВНЫЙ ПЛАВНЫЙ СКРОЛЛ И ПЕРЕЛИВАНИЕ ЦВЕТОВ (БЕЗ LAYOUT THRASHING) ====================
+  const isMobile = window.matchMedia("(max-width: 960px), (pointer: coarse)").matches;
   let activeIndex = 0;
   let currentAccent = [...sectionsData[0].theme.accent];
-  let lastScrollY = window.scrollY;
+  let lastScrollY = -9999;
+  let cachedCenters = [];
+  let lastAccentStr = "";
+  let lastGlowStr = "";
+  let lastBgStr = "";
 
   function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
   function lerp(a, b, t) { return a + (b - a) * t; }
@@ -546,24 +551,34 @@
     ];
   }
 
-  function getContinuousScrollIndex() {
-    const viewCenter = window.scrollY + window.innerHeight * 0.5;
-    const centers = sectionEls.map((el) => el.offsetTop + el.offsetHeight * 0.5);
+  function cacheSectionCenters() {
+    cachedCenters = sectionEls.map((el) => el.offsetTop + el.offsetHeight * 0.5);
+  }
 
-    if (viewCenter <= centers[0]) return 0;
-    if (viewCenter >= centers[count - 1]) return count - 1;
+  function getContinuousScrollIndex(scrollY) {
+    if (!cachedCenters.length) cacheSectionCenters();
+    const viewCenter = scrollY + window.innerHeight * 0.5;
+
+    if (viewCenter <= cachedCenters[0]) return 0;
+    if (viewCenter >= cachedCenters[count - 1]) return count - 1;
 
     for (let i = 0; i < count - 1; i++) {
-      if (viewCenter >= centers[i] && viewCenter <= centers[i + 1]) {
-        const span = Math.max(1, centers[i + 1] - centers[i]);
-        return i + (viewCenter - centers[i]) / span;
+      if (viewCenter >= cachedCenters[i] && viewCenter <= cachedCenters[i + 1]) {
+        const span = Math.max(1, cachedCenters[i + 1] - cachedCenters[i]);
+        return i + (viewCenter - cachedCenters[i]) / span;
       }
     }
     return 0;
   }
 
-  function updateThemeFromScroll() {
-    const pos = getContinuousScrollIndex();
+  function updateThemeFromScroll(force = false) {
+    const sy = window.scrollY;
+    if (!force && sy === lastScrollY) return;
+
+    const dy = lastScrollY === -9999 ? 0 : sy - lastScrollY;
+    lastScrollY = sy;
+
+    const pos = getContinuousScrollIndex(sy);
     const idxA = clamp(Math.floor(pos), 0, count - 1);
     const idxB = clamp(idxA + 1, 0, count - 1);
     const frac = clamp(pos - idxA, 0, 1);
@@ -576,13 +591,28 @@
     const bg = lerpRgb(tA.bg, tB.bg, frac);
 
     currentAccent = accent;
-    root.style.setProperty("--accent-rgb", accent.join(", "));
-    root.style.setProperty("--glow-rgb", glow.join(", "));
-    root.style.setProperty("--bg-rgb", bg.join(", "));
+    const accentStr = accent.join(", ");
+    const glowStr = glow.join(", ");
+    const bgStr = bg.join(", ");
+
+    if (accentStr !== lastAccentStr) {
+      lastAccentStr = accentStr;
+      root.style.setProperty("--accent-rgb", accentStr);
+    }
+    if (glowStr !== lastGlowStr) {
+      lastGlowStr = glowStr;
+      root.style.setProperty("--glow-rgb", glowStr);
+    }
+    if (bgStr !== lastBgStr) {
+      lastBgStr = bgStr;
+      root.style.setProperty("--bg-rgb", bgStr);
+    }
 
     const gameDist = Math.abs(pos - 1);
-    const crtAlpha = clamp(1 - gameDist * 1.15, 0, 1) * 0.55;
-    crtScanlines.style.opacity = crtAlpha.toFixed(3);
+    if (!isMobile) {
+      const crtAlpha = clamp(1 - gameDist * 1.15, 0, 1) * 0.55;
+      crtScanlines.style.opacity = crtAlpha.toFixed(3);
+    }
     updateGameAudioByScroll(pos);
 
     const nearest = clamp(Math.round(pos), 0, count - 1);
@@ -591,11 +621,10 @@
       syncHUD(activeIndex);
     }
 
-    const dy = window.scrollY - lastScrollY;
-    lastScrollY = window.scrollY;
     if (gameDist < 0.85 && Math.abs(dy) > 0.5 && !wheelSpinning) {
       wheelAngle = (wheelAngle + dy * 0.0045) % (Math.PI * 2);
       checkPegKick(Math.abs(dy) * 0.08, false);
+      wheelDirty = true;
     }
   }
 
@@ -654,6 +683,7 @@
   let wheelAngle = 0.35;
   let wheelVel = 0;
   let wheelSpinning = false;
+  let wheelDirty = true;
   let pointerKick = 0;
   let lastPegIdx = -1;
 
@@ -661,6 +691,7 @@
     ensureAudio();
     if (wheelSpinning) return;
     wheelSpinning = true;
+    wheelDirty = true;
     wheelVel = 13.5 + Math.random() * 5.8;
     wheelResultEl.textContent = "КРУТИТСЯ...";
     wheelResultEl.style.color = "#e8b85a";
@@ -692,7 +723,13 @@
   }
 
   function drawPS1Wheel(dt) {
-    pointerKick += (0 - pointerKick) * Math.min(1, dt * 18);
+    const pointerMoving = Math.abs(pointerKick) > 0.004;
+    if (!wheelDirty && !wheelSpinning && !pointerMoving) return;
+
+    if (pointerMoving) {
+      pointerKick += (0 - pointerKick) * Math.min(1, dt * 18);
+      if (Math.abs(pointerKick) <= 0.004) pointerKick = 0;
+    }
 
     if (wheelSpinning) {
       wheelAngle = (wheelAngle + wheelVel * dt) % (Math.PI * 2);
@@ -707,6 +744,8 @@
         wheelResultEl.style.color = landed.label === "СЕЙВ" ? "#4ade80" : "#ff4450";
       }
     }
+
+    wheelDirty = false;
 
     const W = wheelCanvas.width;
     const H = wheelCanvas.height;
@@ -837,10 +876,12 @@
   };
 
   let diceRollingTime = 0;
+  let diceDirty = true;
 
   function rollDice() {
     playDiceRollSound();
     diceRollingTime = 0.55;
+    diceDirty = true;
     DICE_STATE.forEach((die) => {
       die.vel = (Math.random() > 0.5 ? 1 : -1) * (10 + Math.random() * 8);
     });
@@ -898,6 +939,8 @@
   }
 
   function drawPS1Dice(dt) {
+    if (!diceDirty && diceRollingTime <= 0) return;
+
     if (diceRollingTime > 0) {
       diceRollingTime = Math.max(0, diceRollingTime - dt);
       DICE_STATE.forEach((die) => {
@@ -913,6 +956,7 @@
         });
       }
     }
+    diceDirty = false;
 
     const W = diceCanvas.width;
     const H = diceCanvas.height;
@@ -945,36 +989,42 @@
 
   function initParticles() {
     resizeParticles();
-    const total = Math.min(50, Math.floor(window.innerWidth / 30));
+    const total = isMobile ? 16 : Math.min(44, Math.floor(window.innerWidth / 32));
     particles = Array.from({ length: total }, () => ({
       x: Math.random() * pCanvas.width,
       y: Math.random() * pCanvas.height,
-      r: 1 + Math.random() * 2.2,
+      r: 1.2 + Math.random() * 2.0,
       vx: (Math.random() - 0.5) * 0.45,
       vy: -0.25 - Math.random() * 0.65,
-      alpha: 0.15 + Math.random() * 0.48,
+      alpha: 0.15 + Math.random() * 0.45,
       phase: Math.random() * Math.PI * 2,
     }));
   }
 
+  let frameCounter = 0;
+
   function drawParticles(time) {
+    // На телефоне рисуем частицы в 30 FPS — вдвое меньше нагрузки при той же плавности
+    if (isMobile && frameCounter % 2 !== 0) return;
+
     pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
     const mode = sectionsData[activeIndex].theme.particleMode;
     const [r, g, b] = currentAccent;
+    const stepMul = isMobile ? 2 : 1;
 
     for (const pt of particles) {
       if (mode === "embers") {
-        pt.y += pt.vy * 1.45;
-        pt.x += Math.sin(time * 0.0016 + pt.phase) * 0.5;
+        pt.y += pt.vy * 1.45 * stepMul;
+        pt.x += Math.sin(time * 0.0016 + pt.phase) * 0.5 * stepMul;
       } else if (mode === "glass") {
-        pt.y += pt.vy * 0.45;
-        pt.x += Math.cos(time * 0.001 + pt.phase) * 0.35;
+        pt.y += pt.vy * 0.45 * stepMul;
+        pt.x += Math.cos(time * 0.001 + pt.phase) * 0.35 * stepMul;
       } else if (mode === "pulse") {
-        pt.y += pt.vy * 0.55;
-        pt.x += Math.sin(time * 0.0014 + pt.phase) * 0.45;
+        pt.y += pt.vy * 0.55 * stepMul;
+        pt.x += Math.sin(time * 0.0014 + pt.phase) * 0.45 * stepMul;
       } else {
-        pt.y += pt.vy * 0.6;
-        pt.x += pt.vx;
+        pt.y += pt.vy * 0.6 * stepMul;
+        pt.x += pt.vx * stepMul;
       }
 
       if (pt.y < -10) {
@@ -988,23 +1038,33 @@
       if (pt.x > pCanvas.width + 10) pt.x = -10;
 
       const flicker = 0.65 + 0.35 * Math.sin(time * 0.003 + pt.phase);
-      pCtx.beginPath();
-      pCtx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
       pCtx.fillStyle = `rgba(${r}, ${g}, ${b}, ${(pt.alpha * flicker).toFixed(3)})`;
-      pCtx.fill();
+      if (isMobile) {
+        const s = pt.r * 2;
+        pCtx.fillRect(pt.x, pt.y, s, s);
+      } else {
+        pCtx.beginPath();
+        pCtx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        pCtx.fill();
+      }
     }
   }
 
-  window.addEventListener("resize", resizeParticles);
+  window.addEventListener("resize", () => {
+    resizeParticles();
+    cacheSectionCenters();
+    updateThemeFromScroll(true);
+  });
 
   // ==================== ГЛАВНЫЙ ЦИКЛ (60 FPS) ====================
   let lastTime = performance.now();
 
   function loop(now) {
+    frameCounter++;
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
 
-    updateThemeFromScroll();
+    updateThemeFromScroll(false);
     drawPS1Wheel(dt);
     drawPS1Dice(dt);
     drawParticles(now);
@@ -1013,7 +1073,8 @@
   }
 
   initParticles();
+  cacheSectionCenters();
   syncHUD(0);
-  updateThemeFromScroll();
+  updateThemeFromScroll(true);
   requestAnimationFrame(loop);
 })();
