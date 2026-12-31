@@ -189,7 +189,26 @@ body {
 .hud-right {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
+}
+
+.hud-gh {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  background: rgba(12, 12, 18, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  text-decoration: none;
+  transition: color 0.22s ease, border-color 0.22s ease, transform 0.22s ease;
+}
+
+.hud-gh:hover {
+  color: #ffffff;
+  border-color: rgba(var(--accent-rgb), 0.7);
+  transform: translateY(-1px);
 }
 
 .audio-toggle {
@@ -491,6 +510,7 @@ body {
 .quick-core .q-dot { background: #34d399; box-shadow: 0 0 10px #34d399; }
 .quick-tg .q-dot { background: #22b2ff; box-shadow: 0 0 10px #22b2ff; }
 .quick-dc .q-dot { background: #d48058; box-shadow: 0 0 10px #d48058; }
+.quick-gh .q-dot { background: #e2e8f0; box-shadow: 0 0 10px #e2e8f0; }
 
 .scroll-cue {
   margin-top: 12px;

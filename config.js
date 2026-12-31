@@ -8,7 +8,7 @@ window.PORTFOLIO_CONFIG = {
     name: "Shindaqwe",
     handle: "@shindaqwe",
     avatar: "assets/shindaqwe-avatar.jpg",
-    role: "Игры — Софт — Комьюнити",
+    role: "Игры — Проекты — Комьюнити",
     bio: "",
     pillars: [
       {
@@ -16,8 +16,8 @@ window.PORTFOLIO_CONFIG = {
         desc: "Godot 4, 3D/PS1-визуал, шейдеры и авторские механики",
       },
       {
-        title: "Свой софт",
-        desc: "Закрытые десктоп-приложения, голосовые комнаты и серверы",
+        title: "Свои проекты",
+        desc: "Десктоп-приложения, веб-проекты, серверы и собственные инструменты",
       },
       {
         title: "Комьюнити",
@@ -82,7 +82,7 @@ window.PORTFOLIO_CONFIG = {
         "Собственный приватный мессенджер с входом строго по секретным инвайт-кодам. Текстовые каналы, передача файлов, голосовые комнаты (ГС) с чистым звуком и демонстрация экрана — всё работает на личном сервере без лишних глаз.",
       tags: ["Private Access", "Electron + React", "WebRTC Voice", "Invite Only"],
       primaryBtn: {
-        label: "В скором времени",
+        label: "Временная остановка разработки",
         url: null,
         comingSoon: true,
       },
